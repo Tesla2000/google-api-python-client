@@ -18,13 +18,15 @@ import functools
 import inspect
 import logging
 import urllib
+from collections.abc import Callable
+from typing import Any
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 POSITIONAL_WARNING = "WARNING"
 POSITIONAL_EXCEPTION = "EXCEPTION"
 POSITIONAL_IGNORE = "IGNORE"
-POSITIONAL_SET = frozenset(
+POSITIONAL_SET: frozenset[str] = frozenset(
     [POSITIONAL_WARNING, POSITIONAL_EXCEPTION, POSITIONAL_IGNORE]
 )
 
@@ -35,7 +37,7 @@ _IS_DIR_MESSAGE = "{0}: Is a directory"
 _MISSING_FILE_MESSAGE = "Cannot access {0}: No such file or directory"
 
 
-def positional(max_positional_args):
+def positional(max_positional_args: int | Callable[..., Any]) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """A decorator to declare that only the first N arguments may be positional.
 
     This decorator makes it easy to support Python 3 style keyword-only
@@ -138,7 +140,7 @@ def positional(max_positional_args):
         return positional(len(args) - len(defaults))(max_positional_args)
 
 
-def parse_unique_urlencoded(content):
+def parse_unique_urlencoded(content: str) -> dict[str, str]:
     """Parses unique key-value parameters from urlencoded content.
 
     Args:
@@ -163,7 +165,7 @@ def parse_unique_urlencoded(content):
     return params
 
 
-def update_query_params(uri, params):
+def update_query_params(uri: str, params: dict[str, str]) -> str:
     """Updates a URI with new query parameters.
 
     If a given key from ``params`` is repeated in the ``uri``, then

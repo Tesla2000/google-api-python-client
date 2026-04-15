@@ -18,8 +18,9 @@ from __future__ import absolute_import
 
 import logging
 import os
+from .base import Cache
 
-LOGGER = logging.getLogger(__name__)
+LOGGER: logging.Logger = logging.getLogger(__name__)
 
 DISCOVERY_DOC_MAX_AGE = 60 * 60 * 24  # 1 day
 DISCOVERY_DOC_DIR = os.path.join(
@@ -27,7 +28,7 @@ DISCOVERY_DOC_DIR = os.path.join(
 )
 
 
-def autodetect():
+def autodetect() -> Cache | None:
     """Detects an appropriate cache module and returns it.
 
     Returns:
@@ -52,7 +53,7 @@ def autodetect():
         return None
 
 
-def get_static_doc(serviceName, version):
+def get_static_doc(serviceName, version) -> str | None:
     """Retrieves the discovery document from the directory defined in
     DISCOVERY_DOC_DIR corresponding to the serviceName and version provided.
 

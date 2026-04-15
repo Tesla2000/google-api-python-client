@@ -19,6 +19,9 @@ object supporting an execute() method that does the
 actual HTTP request.
 """
 from __future__ import absolute_import
+from collections.abc import Callable
+from googleapiclient.errors import HttpError
+from typing import Any
 
 __author__ = "jcgregorio@google.com (Joe Gregorio)"
 
@@ -62,7 +65,7 @@ from googleapiclient.errors import (
 )
 from googleapiclient.model import JsonModel
 
-LOGGER = logging.getLogger(__name__)
+LOGGER: logging.Logger = logging.getLogger(__name__)
 
 DEFAULT_CHUNK_SIZE = 100 * 1024 * 1024
 
@@ -232,7 +235,7 @@ def _retry_request(
 class MediaUploadProgress(object):
     """Status of a resumable upload."""
 
-    def __init__(self, resumable_progress, total_size):
+    def __init__(self, resumable_progress: int, total_size: int | None) -> None:
         """Constructor.
 
         Args:
@@ -243,7 +246,7 @@ class MediaUploadProgress(object):
         self.resumable_progress = resumable_progress
         self.total_size = total_size
 
-    def progress(self):
+    def progress(self) -> float:
         """Percent of upload completed, as a float.
 
         Returns:
@@ -259,7 +262,7 @@ class MediaUploadProgress(object):
 class MediaDownloadProgress(object):
     """Status of a resumable download."""
 
-    def __init__(self, resumable_progress, total_size):
+    def __init__(self, resumable_progress: int, total_size: int | None) -> None:
         """Constructor.
 
         Args:
@@ -269,7 +272,7 @@ class MediaDownloadProgress(object):
         self.resumable_progress = resumable_progress
         self.total_size = total_size
 
-    def progress(self):
+    def progress(self) -> float:
         """Percent of download completed, as a float.
 
         Returns:
@@ -309,7 +312,7 @@ class MediaUpload(object):
     needs.
     """
 
-    def chunksize(self):
+    def chunksize(self) -> int:
         """Chunk size for resumable uploads.
 
         Returns:
@@ -317,7 +320,7 @@ class MediaUpload(object):
         """
         raise NotImplementedError()
 
-    def mimetype(self):
+    def mimetype(self) -> str:
         """Mime type of the body.
 
         Returns:
@@ -325,7 +328,7 @@ class MediaUpload(object):
         """
         return "application/octet-stream"
 
-    def size(self):
+    def size(self) -> int | None:
         """Size of upload.
 
         Returns:
@@ -333,7 +336,7 @@ class MediaUpload(object):
         """
         return None
 
-    def resumable(self):
+    def resumable(self) -> bool:
         """Whether this upload is resumable.
 
         Returns:
@@ -341,7 +344,7 @@ class MediaUpload(object):
         """
         return False
 
-    def getbytes(self, begin, end):
+    def getbytes(self, begin: int, end: int) -> bytes:
         """Get bytes from the media.
 
         Args:
@@ -354,7 +357,7 @@ class MediaUpload(object):
         """
         raise NotImplementedError()
 
-    def has_stream(self):
+    def has_stream(self) -> bool:
         """Does the underlying upload support a streaming interface.
 
         Streaming means it is an io.IOBase subclass that supports seek, i.e.
@@ -395,7 +398,7 @@ class MediaUpload(object):
         d["_module"] = t.__module__
         return json.dumps(d)
 
-    def to_json(self):
+    def to_json(self) -> str:
         """Create a JSON representation of an instance of MediaUpload.
 
         Returns:
@@ -405,7 +408,7 @@ class MediaUpload(object):
         return self._to_json()
 
     @classmethod
-    def new_from_json(cls, s):
+    def new_from_json(cls, s: str) -> "MediaUpload":
         """Utility class method to instantiate a MediaUpload subclass from a JSON
         representation produced by to_json().
 
@@ -449,7 +452,7 @@ class MediaIoBaseUpload(MediaUpload):
     """
 
     @util.positional(3)
-    def __init__(self, fd, mimetype, chunksize=DEFAULT_CHUNK_SIZE, resumable=False):
+    def __init__(self, fd: Any, mimetype: str, chunksize: int=DEFAULT_CHUNK_SIZE, resumable: bool=False) -> None:
         """Constructor.
 
         Args:
@@ -477,7 +480,7 @@ class MediaIoBaseUpload(MediaUpload):
         self._fd.seek(0, os.SEEK_END)
         self._size = self._fd.tell()
 
-    def chunksize(self):
+    def chunksize(self) -> int:
         """Chunk size for resumable uploads.
 
         Returns:
@@ -485,7 +488,7 @@ class MediaIoBaseUpload(MediaUpload):
         """
         return self._chunksize
 
-    def mimetype(self):
+    def mimetype(self) -> str:
         """Mime type of the body.
 
         Returns:
@@ -493,7 +496,7 @@ class MediaIoBaseUpload(MediaUpload):
         """
         return self._mimetype
 
-    def size(self):
+    def size(self) -> int | None:
         """Size of upload.
 
         Returns:
@@ -501,7 +504,7 @@ class MediaIoBaseUpload(MediaUpload):
         """
         return self._size
 
-    def resumable(self):
+    def resumable(self) -> bool:
         """Whether this upload is resumable.
 
         Returns:
@@ -509,7 +512,7 @@ class MediaIoBaseUpload(MediaUpload):
         """
         return self._resumable
 
-    def getbytes(self, begin, length):
+    def getbytes(self, begin: int, length: int) -> bytes:
         """Get bytes from the media.
 
         Args:
@@ -523,7 +526,7 @@ class MediaIoBaseUpload(MediaUpload):
         self._fd.seek(begin)
         return self._fd.read(length)
 
-    def has_stream(self):
+    def has_stream(self) -> bool:
         """Does the underlying upload support a streaming interface.
 
         Streaming means it is an io.IOBase subclass that supports seek, i.e.
@@ -544,7 +547,7 @@ class MediaIoBaseUpload(MediaUpload):
         """
         return self._fd
 
-    def to_json(self):
+    def to_json(self) -> str:
         """This upload type is not serializable."""
         raise NotImplementedError("MediaIoBaseUpload is not serializable.")
 
@@ -573,8 +576,8 @@ class MediaFileUpload(MediaIoBaseUpload):
 
     @util.positional(2)
     def __init__(
-        self, filename, mimetype=None, chunksize=DEFAULT_CHUNK_SIZE, resumable=False
-    ):
+        self, filename: str, mimetype: str | None=None, chunksize: int=DEFAULT_CHUNK_SIZE, resumable: bool=False
+    ) -> None:
         """Constructor.
 
         Args:
@@ -602,11 +605,11 @@ class MediaFileUpload(MediaIoBaseUpload):
             self._fd, mimetype, chunksize=chunksize, resumable=resumable
         )
 
-    def __del__(self):
+    def __del__(self) -> None:
         if self._fd:
             self._fd.close()
 
-    def to_json(self):
+    def to_json(self) -> str:
         """Creating a JSON representation of an instance of MediaFileUpload.
 
         Returns:
@@ -616,7 +619,7 @@ class MediaFileUpload(MediaIoBaseUpload):
         return self._to_json(strip=["_fd"])
 
     @staticmethod
-    def from_json(s):
+    def from_json(s: str) -> "MediaFileUpload":
         d = json.loads(s)
         return MediaFileUpload(
             d["_filename"],
@@ -636,11 +639,11 @@ class MediaInMemoryUpload(MediaIoBaseUpload):
     @util.positional(2)
     def __init__(
         self,
-        body,
-        mimetype="application/octet-stream",
-        chunksize=DEFAULT_CHUNK_SIZE,
-        resumable=False,
-    ):
+        body: bytes,
+        mimetype: str="application/octet-stream",
+        chunksize: int=DEFAULT_CHUNK_SIZE,
+        resumable: bool=False,
+    ) -> None:
         """Create a new MediaInMemoryUpload.
 
         DEPRECATED: Use MediaIoBaseUpload with either io.TextIOBase or io.StringIO for
@@ -682,7 +685,7 @@ class MediaIoBaseDownload(object):
     """
 
     @util.positional(3)
-    def __init__(self, fd, request, chunksize=DEFAULT_CHUNK_SIZE):
+    def __init__(self, fd: Any, request: Any, chunksize: int=DEFAULT_CHUNK_SIZE) -> None:
         """Constructor.
 
         Args:
@@ -713,7 +716,7 @@ class MediaIoBaseDownload(object):
                 self._headers[k] = v
 
     @util.positional(1)
-    def next_chunk(self, num_retries=0):
+    def next_chunk(self, num_retries: int=0) -> tuple[MediaDownloadProgress, bool]:
         """Get the next chunk of the download.
 
         Args:
@@ -790,7 +793,7 @@ class _StreamSlice(object):
     wrapper presents a virtual stream that only reads to the end of the chunk.
     """
 
-    def __init__(self, stream, begin, chunksize):
+    def __init__(self, stream: Any, begin: int, chunksize: int) -> None:
         """Constructor.
 
         Args:
@@ -803,7 +806,7 @@ class _StreamSlice(object):
         self._chunksize = chunksize
         self._stream.seek(begin)
 
-    def read(self, n=-1):
+    def read(self, n: int=-1) -> bytes:
         """Read n bytes.
 
         Args:
@@ -826,15 +829,15 @@ class HttpRequest(object):
     @util.positional(4)
     def __init__(
         self,
-        http,
-        postproc,
-        uri,
-        method="GET",
-        body=None,
-        headers=None,
-        methodId=None,
-        resumable=None,
-    ):
+        http: Any | None,
+        postproc: Callable[[Any, Any], Any],
+        uri: str,
+        method: str="GET",
+        body: str | None=None,
+        headers: dict[str, str] | None=None,
+        methodId: str | None=None,
+        resumable: MediaUpload | None=None,
+    ) -> None:
         """Constructor for an HttpRequest.
 
         Args:
@@ -874,7 +877,7 @@ class HttpRequest(object):
         self._sleep = time.sleep
 
     @util.positional(1)
-    def execute(self, http=None, num_retries=0):
+    def execute(self, http: Any | None=None, num_retries: int=0):
         """Execute the request.
 
         Args:
@@ -939,7 +942,7 @@ class HttpRequest(object):
         return self.postproc(resp, content)
 
     @util.positional(2)
-    def add_response_callback(self, cb):
+    def add_response_callback(self, cb: Callable[[Any], None]) -> None:
         """add_response_headers_callback
 
         Args:
@@ -951,7 +954,7 @@ class HttpRequest(object):
         self.response_callbacks.append(cb)
 
     @util.positional(1)
-    def next_chunk(self, http=None, num_retries=0):
+    def next_chunk(self, http: Any | None=None, num_retries: int=0) -> tuple[MediaUploadProgress | None, Any | None]:
         """Execute the next step of a resumable upload.
 
         Can only be used if the method being executed supports media uploads and
@@ -1128,7 +1131,7 @@ class HttpRequest(object):
             None,
         )
 
-    def to_json(self):
+    def to_json(self) -> str:
         """Returns a JSON representation of the HttpRequest."""
         d = copy.copy(self.__dict__)
         if d["resumable"] is not None:
@@ -1141,7 +1144,7 @@ class HttpRequest(object):
         return json.dumps(d)
 
     @staticmethod
-    def from_json(s, http, postproc):
+    def from_json(s: str, http: Any, postproc: Callable[[Any, Any], Any]) -> "HttpRequest":
         """Returns an HttpRequest populated with info from a JSON object."""
         d = json.loads(s)
         if d["resumable"] is not None:
@@ -1158,7 +1161,7 @@ class HttpRequest(object):
         )
 
     @staticmethod
-    def null_postproc(resp, contents):
+    def null_postproc(resp: Any, contents: Any) -> tuple[Any, Any]:
         return resp, contents
 
 
@@ -1196,7 +1199,7 @@ class BatchHttpRequest(object):
     """
 
     @util.positional(1)
-    def __init__(self, callback=None, batch_uri=None):
+    def __init__(self, callback: Callable[[str, Any, HttpError | None], Any] | None=None, batch_uri: str | None=None) -> None:
         """Constructor for a BatchHttpRequest.
 
         Args:
@@ -1408,7 +1411,7 @@ class BatchHttpRequest(object):
         return str(self._last_auto_id)
 
     @util.positional(2)
-    def add(self, request, callback=None, request_id=None):
+    def add(self, request: HttpRequest, callback: Callable[[str, Any, HttpError | None], Any] | None=None, request_id: str | None=None) -> None:
         """Add a new request.
 
         Every callback added will be paired with a unique id, the request_id. That
@@ -1525,7 +1528,7 @@ class BatchHttpRequest(object):
             self._responses[request_id] = (response, content)
 
     @util.positional(1)
-    def execute(self, http=None):
+    def execute(self, http: Any | None=None) -> None:
         """Execute all the requests as a single batched HTTP request.
 
         Args:
@@ -1612,7 +1615,7 @@ class HttpRequestMock(object):
     Do not construct directly, instead use RequestMockBuilder.
     """
 
-    def __init__(self, resp, content, postproc):
+    def __init__(self, resp: Any, content: Any, postproc: Callable[[Any, Any], Any]) -> None:
         """Constructor for HttpRequestMock
 
         Args:
@@ -1629,7 +1632,7 @@ class HttpRequestMock(object):
         if "reason" in self.resp:
             self.resp.reason = self.resp["reason"]
 
-    def execute(self, http=None):
+    def execute(self, http: Any | None=None):
         """Execute the request.
 
         Same behavior as HttpRequest.execute(), but the response is
@@ -1665,7 +1668,7 @@ class RequestMockBuilder(object):
     For more details see the project wiki.
     """
 
-    def __init__(self, responses, check_unexpected=False):
+    def __init__(self, responses: dict[str, tuple[Any, Any]], check_unexpected: bool=False) -> None:
         """Constructor for RequestMockBuilder
 
         The constructed object should be a callable object
@@ -1683,15 +1686,15 @@ class RequestMockBuilder(object):
 
     def __call__(
         self,
-        http,
-        postproc,
-        uri,
-        method="GET",
-        body=None,
-        headers=None,
-        methodId=None,
-        resumable=None,
-    ):
+        http: Any,
+        postproc: Callable[[Any, Any], Any],
+        uri: str,
+        method: str="GET",
+        body: Any | None=None,
+        headers: dict[str, str] | None=None,
+        methodId: str | None=None,
+        resumable: Any | None=None,
+    ) -> HttpRequestMock:
         """Implements the callable interface that discovery.build() expects
         of requestBuilder, which is to build an object compatible with
         HttpRequest.execute(). See that method for the description of the
@@ -1723,7 +1726,7 @@ class RequestMockBuilder(object):
 class HttpMock(object):
     """Mock of httplib2.Http"""
 
-    def __init__(self, filename=None, headers=None):
+    def __init__(self, filename: str | None=None, headers: dict[str, str] | None=None) -> None:
         """
         Args:
           filename: string, absolute filename to read response from
@@ -1745,20 +1748,20 @@ class HttpMock(object):
 
     def request(
         self,
-        uri,
-        method="GET",
-        body=None,
-        headers=None,
-        redirections=1,
-        connection_type=None,
-    ):
+        uri: str,
+        method: str="GET",
+        body: Any | None=None,
+        headers: dict[str, str] | None=None,
+        redirections: int=1,
+        connection_type: str | None=None,
+    ) -> tuple[httplib2.Response, Any]:
         self.uri = uri
         self.method = method
         self.body = body
         self.headers = headers
         return httplib2.Response(self.response_headers), self.data
 
-    def close(self):
+    def close(self) -> None:
         return None
 
 
@@ -1786,7 +1789,7 @@ class HttpMockSequence(object):
     'echo_request_uri' means return the request uri in the response body
     """
 
-    def __init__(self, iterable):
+    def __init__(self, iterable: list[tuple[dict[str, str], str]]) -> None:
         """
         Args:
           iterable: iterable, a sequence of pairs of (headers, body)
@@ -1797,13 +1800,13 @@ class HttpMockSequence(object):
 
     def request(
         self,
-        uri,
-        method="GET",
-        body=None,
-        headers=None,
-        redirections=1,
-        connection_type=None,
-    ):
+        uri: str,
+        method: str="GET",
+        body: Any | None=None,
+        headers: dict[str, str] | None=None,
+        redirections: int=1,
+        connection_type: str | None=None,
+    ) -> tuple[httplib2.Response, Any]:
         # Remember the request so after the fact this mock can be examined
         self.request_sequence.append((uri, method, body, headers))
         resp, content = self._iterable.pop(0)
@@ -1826,7 +1829,7 @@ class HttpMockSequence(object):
         return httplib2.Response(resp), content
 
 
-def set_user_agent(http, user_agent):
+def set_user_agent(http: Any, user_agent: str):
     """Set the user-agent on every request.
 
     Args:
@@ -1877,7 +1880,7 @@ def set_user_agent(http, user_agent):
     return http
 
 
-def tunnel_patch(http):
+def tunnel_patch(http: Any):
     """Tunnel PATCH requests over POST.
     Args:
        http - An instance of httplib2.Http

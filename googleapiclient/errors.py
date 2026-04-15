@@ -18,6 +18,7 @@ All exceptions defined by the library
 should be defined in this file.
 """
 from __future__ import absolute_import
+from typing import Any
 
 __author__ = "jcgregorio@google.com (Joe Gregorio)"
 
@@ -36,7 +37,7 @@ class HttpError(Error):
     """HTTP data was invalid or unexpected."""
 
     @util.positional(3)
-    def __init__(self, resp, content, uri=None):
+    def __init__(self, resp: Any, content: Any, uri: Any=None) -> None:
         self.resp = resp
         if not isinstance(content, bytes):
             raise TypeError("HTTP content should be bytes")
@@ -46,7 +47,7 @@ class HttpError(Error):
         self.reason = self._get_reason()
 
     @property
-    def status_code(self):
+    def status_code(self) -> int:
         """Return the HTTP status code from the response content."""
         return self.resp.status
 
@@ -162,7 +163,7 @@ class BatchError(HttpError):
     """Error occurred during batch operations."""
 
     @util.positional(2)
-    def __init__(self, reason, resp=None, content=None):
+    def __init__(self, reason: str, resp: Any=None, content: Any=None) -> None:
         self.resp = resp
         self.content = content
         self.reason = reason
@@ -180,7 +181,7 @@ class UnexpectedMethodError(Error):
     """Exception raised by RequestMockBuilder on unexpected calls."""
 
     @util.positional(1)
-    def __init__(self, methodId=None):
+    def __init__(self, methodId: Any=None) -> None:
         """Constructor for an UnexpectedMethodError."""
         super(UnexpectedMethodError, self).__init__(
             "Received unexpected call %s" % methodId
@@ -190,7 +191,7 @@ class UnexpectedMethodError(Error):
 class UnexpectedBodyError(Error):
     """Exception raised by RequestMockBuilder on unexpected bodies."""
 
-    def __init__(self, expected, provided):
+    def __init__(self, expected: Any, provided: Any) -> None:
         """Constructor for an UnexpectedMethodError."""
         super(UnexpectedBodyError, self).__init__(
             "Expected: [%s] - Provided: [%s]" % (expected, provided)

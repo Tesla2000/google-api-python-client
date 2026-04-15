@@ -57,6 +57,8 @@ For example, given the schema:
 The constructor takes a discovery document in which to look up named schema.
 """
 from __future__ import absolute_import
+from collections.abc import Callable
+from typing import Any
 
 # TODO(jcgregorio) support format, enum, minimum, maximum
 
@@ -71,7 +73,7 @@ from googleapiclient import _helpers as util
 class Schemas(object):
     """Schemas for an API."""
 
-    def __init__(self, discovery):
+    def __init__(self, discovery) -> None:
         """Constructor.
 
         Args:
@@ -113,7 +115,7 @@ class Schemas(object):
 
         return self.pretty[name]
 
-    def prettyPrintByName(self, name):
+    def prettyPrintByName(self, name: str) -> str:
         """Get pretty printed object prototype from the schema name.
 
         Args:
@@ -144,7 +146,7 @@ class Schemas(object):
 
         return _SchemaToStruct(schema, seen, dent=dent).to_str(self._prettyPrintByName)
 
-    def prettyPrintSchema(self, schema):
+    def prettyPrintSchema(self, schema) -> str:
         """Get pretty printed object prototype of schema.
 
         Args:
@@ -157,7 +159,7 @@ class Schemas(object):
         # Return with trailing comma and newline removed.
         return self._prettyPrintSchema(schema, dent=0)[:-2]
 
-    def get(self, name, default=None):
+    def get(self, name: str, default: Any=None):
         """Get deserialized JSON schema from the schema name.
 
         Args:
@@ -171,7 +173,7 @@ class _SchemaToStruct(object):
     """Convert schema to a prototype object."""
 
     @util.positional(3)
-    def __init__(self, schema, seen, dent=0):
+    def __init__(self, schema: dict[str, Any], seen: list[str], dent: int=0) -> None:
         """Constructor.
 
         Args:
@@ -199,7 +201,7 @@ class _SchemaToStruct(object):
         # List of names of schema already seen while parsing.
         self.seen = seen
 
-    def emit(self, text):
+    def emit(self, text: str) -> None:
         """Add text as a line to the output.
 
         Args:
@@ -207,7 +209,7 @@ class _SchemaToStruct(object):
         """
         self.value.extend(["  " * self.dent, text, "\n"])
 
-    def emitBegin(self, text):
+    def emitBegin(self, text: str) -> None:
         """Add text to the output, but with no line terminator.
 
         Args:
@@ -215,7 +217,7 @@ class _SchemaToStruct(object):
         """
         self.value.extend(["  " * self.dent, text])
 
-    def emitEnd(self, text, comment):
+    def emitEnd(self, text: str, comment: str) -> None:
         """Add text and comment to the output with line terminator.
 
         Args:
@@ -231,11 +233,11 @@ class _SchemaToStruct(object):
         else:
             self.value.extend([text, "\n"])
 
-    def indent(self):
+    def indent(self) -> None:
         """Increase indentation level."""
         self.dent += 1
 
-    def undent(self):
+    def undent(self) -> None:
         """Decrease indentation level."""
         self.dent -= 1
 
@@ -301,7 +303,7 @@ class _SchemaToStruct(object):
         self.string = "".join(self.value)
         return self.string
 
-    def to_str(self, from_cache):
+    def to_str(self, from_cache: Callable[[str, list[str]], str]) -> str:
         """Prototype object based on the schema, in Python code with comments.
 
         Args:

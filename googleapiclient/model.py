@@ -20,6 +20,7 @@ for converting between the wire format and the Python
 object representation.
 """
 from __future__ import absolute_import
+from typing import Any
 
 __author__ = "jcgregorio@google.com (Joe Gregorio)"
 
@@ -42,7 +43,7 @@ except ImportError:
 _LIBRARY_VERSION = googleapiclient_version.__version__
 _PY_VERSION = platform.python_version()
 
-LOGGER = logging.getLogger(__name__)
+LOGGER: logging.Logger = logging.getLogger(__name__)
 
 dump_request_response = False
 
@@ -59,7 +60,7 @@ class Model(object):
     format such as JSON and a Python object representation.
     """
 
-    def request(self, headers, path_params, query_params, body_value):
+    def request(self, headers: dict[str, str], path_params: dict[str, Any], query_params: dict[str, Any], body_value: Any) -> tuple[dict[str, str], dict[str, Any], str, Any]:
         """Updates outgoing requests with a serialized body.
 
         Args:
@@ -78,7 +79,7 @@ class Model(object):
         """
         _abstract()
 
-    def response(self, resp, content):
+    def response(self, resp: Any, content: Any):
         """Convert the response wire format into a Python object.
 
         Args:
@@ -108,10 +109,10 @@ class BaseModel(Model):
       alt_param: The value to supply as the "alt" query parameter for requests.
     """
 
-    accept = None
-    content_type = None
-    no_content_response = None
-    alt_param = None
+    accept: str | None = None
+    content_type: str | None = None
+    no_content_response: Any = None
+    alt_param: str | None = None
 
     def _log_request(self, headers, path_params, query, body):
         """Logs debugging information about the request if requested."""
@@ -129,7 +130,7 @@ class BaseModel(Model):
             LOGGER.info("query: %s", query)
             LOGGER.info("--request-end--")
 
-    def request(self, headers, path_params, query_params, body_value, api_version=None):
+    def request(self, headers: dict[str, str], path_params: dict[str, Any], query_params: dict[str, Any], body_value: Any, api_version: str | None=None) -> tuple[dict[str, str], dict[str, Any], str, Any]:
         """Updates outgoing requests with a serialized body.
 
         Args:
@@ -214,7 +215,7 @@ class BaseModel(Model):
                 LOGGER.info(content)
             LOGGER.info("--response-end--")
 
-    def response(self, resp, content):
+    def response(self, resp: Any, content: Any):
         """Convert the response wire format into a Python object.
 
         Args:
@@ -240,7 +241,7 @@ class BaseModel(Model):
             LOGGER.debug("Content from bad request was: %r" % content)
             raise HttpError(resp, content)
 
-    def serialize(self, body_value):
+    def serialize(self, body_value: Any):
         """Perform the actual Python object serialization.
 
         Args:
@@ -251,7 +252,7 @@ class BaseModel(Model):
         """
         _abstract()
 
-    def deserialize(self, content):
+    def deserialize(self, content: Any):
         """Perform the actual deserialization from response string to Python
         object.
 
@@ -275,7 +276,7 @@ class JsonModel(BaseModel):
     content_type = "application/json"
     alt_param = "json"
 
-    def __init__(self, data_wrapper=False):
+    def __init__(self, data_wrapper: bool=False) -> None:
         """Construct a JsonModel.
 
         Args:
@@ -283,7 +284,7 @@ class JsonModel(BaseModel):
         """
         self._data_wrapper = data_wrapper
 
-    def serialize(self, body_value):
+    def serialize(self, body_value: Any):
         if (
             isinstance(body_value, dict)
             and "data" not in body_value
@@ -292,7 +293,7 @@ class JsonModel(BaseModel):
             body_value = {"data": body_value}
         return json.dumps(body_value)
 
-    def deserialize(self, content):
+    def deserialize(self, content: Any):
         try:
             content = content.decode("utf-8")
         except AttributeError:
@@ -323,7 +324,7 @@ class RawModel(JsonModel):
     content_type = "application/json"
     alt_param = None
 
-    def deserialize(self, content):
+    def deserialize(self, content: Any):
         return content
 
     @property
@@ -343,7 +344,7 @@ class MediaModel(JsonModel):
     content_type = "application/json"
     alt_param = "media"
 
-    def deserialize(self, content):
+    def deserialize(self, content: Any):
         return content
 
     @property
@@ -362,7 +363,7 @@ class ProtocolBufferModel(BaseModel):
     content_type = "application/x-protobuf"
     alt_param = "proto"
 
-    def __init__(self, protocol_buffer):
+    def __init__(self, protocol_buffer: Any) -> None:
         """Constructs a ProtocolBufferModel.
 
         The serialized protocol buffer returned in an HTTP response will be
@@ -374,10 +375,10 @@ class ProtocolBufferModel(BaseModel):
         """
         self._protocol_buffer = protocol_buffer
 
-    def serialize(self, body_value):
+    def serialize(self, body_value: Any):
         return body_value.SerializeToString()
 
-    def deserialize(self, content):
+    def deserialize(self, content: Any):
         return self._protocol_buffer.FromString(content)
 
     @property
@@ -385,7 +386,7 @@ class ProtocolBufferModel(BaseModel):
         return self._protocol_buffer()
 
 
-def makepatch(original, modified):
+def makepatch(original: Any, modified: Any):
     """Create a patch object.
 
     Some methods support PATCH, an efficient way to send updates to a resource.

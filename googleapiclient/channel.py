@@ -76,13 +76,14 @@ import uuid
 
 from googleapiclient import _helpers as util
 from googleapiclient import errors
+from typing import Any
 
 # The unix time epoch starts at midnight 1970.
-EPOCH = datetime.datetime(1970, 1, 1)
+EPOCH: datetime.datetime = datetime.datetime(1970, 1, 1)
 
 # Map the names of the parameters in the JSON channel description to
 # the parameter names we use in the Channel class.
-CHANNEL_PARAMS = {
+CHANNEL_PARAMS: dict[str, str] = {
     "address": "address",
     "id": "id",
     "expiration": "expiration",
@@ -122,7 +123,7 @@ class Notification(object):
     """
 
     @util.positional(5)
-    def __init__(self, message_number, state, resource_uri, resource_id):
+    def __init__(self, message_number: int, state: str, resource_uri: str, resource_id: str) -> None:
         """Notification constructor.
 
         Args:
@@ -165,15 +166,15 @@ class Channel(object):
     @util.positional(5)
     def __init__(
         self,
-        type,
-        id,
-        token,
-        address,
-        expiration=None,
-        params=None,
-        resource_id="",
-        resource_uri="",
-    ):
+        type: str,
+        id: str,
+        token: str,
+        address: str,
+        expiration: int | None=None,
+        params: dict[str, str] | None=None,
+        resource_id: str="",
+        resource_uri: str="",
+    ) -> None:
         """Create a new Channel.
 
         In user code, this Channel constructor will not typically be called
@@ -206,7 +207,7 @@ class Channel(object):
         self.resource_id = resource_id
         self.resource_uri = resource_uri
 
-    def body(self):
+    def body(self) -> dict[str, Any]:
         """Build a body from the Channel.
 
         Constructs a dictionary that's appropriate for passing into watch()
@@ -232,7 +233,7 @@ class Channel(object):
 
         return result
 
-    def update(self, resp):
+    def update(self, resp: dict[str, Any]) -> None:
         """Update a channel with information from the response of watch().
 
         When a request is sent to watch() a resource, the response returned
@@ -248,7 +249,7 @@ class Channel(object):
                 setattr(self, param_name, value)
 
 
-def notification_from_headers(channel, headers):
+def notification_from_headers(channel: Channel, headers: dict[str, str]) -> Notification:
     """Parse a notification from the webhook request headers, validate
       the notification, and return a Notification object.
 
@@ -279,7 +280,7 @@ def notification_from_headers(channel, headers):
 
 
 @util.positional(2)
-def new_webhook_channel(url, token=None, expiration=None, params=None):
+def new_webhook_channel(url: str, token: str | None=None, expiration: datetime.datetime | None=None, params: dict[str, str] | None=None) -> Channel:
     """Create a new webhook Channel.
 
     Args:

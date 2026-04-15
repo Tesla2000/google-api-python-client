@@ -27,6 +27,7 @@ import json
 import logging
 import os
 import tempfile
+from .base import Cache
 
 try:
     from oauth2client.contrib.locked_file import LockedFile
@@ -43,10 +44,10 @@ except ImportError:
 from . import base
 from ..discovery_cache import DISCOVERY_DOC_MAX_AGE
 
-LOGGER = logging.getLogger(__name__)
+LOGGER: logging.Logger = logging.getLogger(__name__)
 
 FILENAME = "google-api-python-client-discovery-doc.cache"
-EPOCH = datetime.datetime(1970, 1, 1)
+EPOCH: datetime.datetime = datetime.datetime(1970, 1, 1)
 
 
 def _to_timestamp(date):
@@ -78,7 +79,7 @@ def _read_or_initialize_cache(f):
 class Cache(base.Cache):
     """A file based cache for the discovery documents."""
 
-    def __init__(self, max_age):
+    def __init__(self, max_age: int) -> None:
         """Constructor.
 
         Args:
@@ -98,7 +99,7 @@ class Cache(base.Cache):
         finally:
             f.unlock_and_close()
 
-    def get(self, url):
+    def get(self, url: str) -> str | None:
         f = LockedFile(self._file, "r+", "r")
         try:
             f.open_and_lock()
@@ -117,7 +118,7 @@ class Cache(base.Cache):
         finally:
             f.unlock_and_close()
 
-    def set(self, url, content):
+    def set(self, url: str, content: str) -> None:
         f = LockedFile(self._file, "r+", "r")
         try:
             f.open_and_lock()
@@ -142,4 +143,4 @@ class Cache(base.Cache):
             f.unlock_and_close()
 
 
-cache = Cache(max_age=DISCOVERY_DOC_MAX_AGE)
+cache: Cache = Cache(max_age=DISCOVERY_DOC_MAX_AGE)

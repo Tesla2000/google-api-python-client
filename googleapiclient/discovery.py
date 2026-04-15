@@ -17,6 +17,10 @@
 A client library for Google's discovery based APIs.
 """
 from __future__ import absolute_import
+from email.generator import BytesGenerator
+from types import TracebackType
+from typing import Any
+from typing_extensions import Self
 
 __author__ = "jcgregorio@google.com (Joe Gregorio)"
 __all__ = ["build", "build_from_document", "fix_method_name", "key2param"]
@@ -132,7 +136,7 @@ STACK_QUERY_PARAMETER_DEFAULT_VALUE = {"type": "string", "location": "query"}
 
 
 class APICoreVersionError(ValueError):
-    def __init__(self):
+    def __init__(self) -> None:
         message = (
             "google-api-core >= 2.18.0 is required to use the universe domain feature."
         )
@@ -148,7 +152,7 @@ class _BytesGenerator(BytesGenerator):
     _write_lines = BytesGenerator.write
 
 
-def fix_method_name(name):
+def fix_method_name(name: str) -> str:
     """Fix method names to avoid '$' characters and reserved word conflicts.
 
     Args:
@@ -165,7 +169,7 @@ def fix_method_name(name):
         return name
 
 
-def key2param(key):
+def key2param(key: str) -> str:
     """Converts key names into parameter names.
 
     For example, converting "max-results" -> "max_results"
@@ -191,22 +195,22 @@ def key2param(key):
 
 @positional(2)
 def build(
-    serviceName,
-    version,
-    http=None,
-    discoveryServiceUrl=None,
-    developerKey=None,
-    model=None,
-    requestBuilder=HttpRequest,
-    credentials=None,
-    cache_discovery=True,
-    cache=None,
-    client_options=None,
-    adc_cert_path=None,
-    adc_key_path=None,
-    num_retries=1,
-    static_discovery=None,
-    always_use_jwt_access=False,
+    serviceName: str,
+    version: str,
+    http: Any=None,
+    discoveryServiceUrl: str | None=None,
+    developerKey: str | None=None,
+    model: Any=None,
+    requestBuilder: Any=HttpRequest,
+    credentials: Any=None,
+    cache_discovery: bool=True,
+    cache: Any=None,
+    client_options: Any=None,
+    adc_cert_path: str | None=None,
+    adc_key_path: str | None=None,
+    num_retries: int=1,
+    static_discovery: bool | None=None,
+    always_use_jwt_access: bool=False,
 ):
     """Construct a Resource for interacting with an API.
 
@@ -462,18 +466,18 @@ def _check_api_core_compatible_with_credentials_universe(credentials):
 
 @positional(1)
 def build_from_document(
-    service,
-    base=None,
-    future=None,
-    http=None,
-    developerKey=None,
-    model=None,
-    requestBuilder=HttpRequest,
-    credentials=None,
-    client_options=None,
-    adc_cert_path=None,
-    adc_key_path=None,
-    always_use_jwt_access=False,
+    service: Any,
+    base: Any=None,
+    future: Any=None,
+    http: Any=None,
+    developerKey: Any=None,
+    model: Any=None,
+    requestBuilder: Any=HttpRequest,
+    credentials: Any=None,
+    client_options: Any=None,
+    adc_cert_path: Any=None,
+    adc_key_path: Any=None,
+    always_use_jwt_access: bool=False,
 ):
     """Create a Resource for interacting with an API.
 
@@ -1008,7 +1012,7 @@ class ResourceMethodParameters(object):
          where each list of strings is the list of acceptable enum values.
     """
 
-    def __init__(self, method_desc):
+    def __init__(self, method_desc: dict[str, Any]) -> None:
         """Constructor for ResourceMethodParameters.
 
         Sets default values and defers to set_parameters to populate.
@@ -1031,7 +1035,7 @@ class ResourceMethodParameters(object):
 
         self.set_parameters(method_desc)
 
-    def set_parameters(self, method_desc):
+    def set_parameters(self, method_desc: dict[str, Any]) -> None:
         """Populates maps and lists based on method description.
 
         Iterates through each parameter for the method and parses the values from
@@ -1404,16 +1408,16 @@ class Resource(object):
 
     def __init__(
         self,
-        http,
-        baseUrl,
-        model,
-        requestBuilder,
-        developerKey,
-        resourceDesc,
-        rootDesc,
-        schema,
-        universe_domain=universe.DEFAULT_UNIVERSE if HAS_UNIVERSE else "",
-    ):
+        http: Any,
+        baseUrl: str,
+        model: Any,
+        requestBuilder: Any,
+        developerKey: Any,
+        resourceDesc: Any,
+        rootDesc: Any,
+        schema: Any,
+        universe_domain: str=universe.DEFAULT_UNIVERSE if HAS_UNIVERSE else "",
+    ) -> None:
         """Build a Resource from the API description.
 
         Args:
@@ -1480,13 +1484,13 @@ class Resource(object):
         self._dynamic_attrs = []
         self._set_service_methods()
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, exc_type, exc, exc_tb):
+    def __exit__(self, exc_type: type[BaseException] | None, exc: BaseException | None, exc_tb: TracebackType | None) -> None:
         self.close()
 
-    def close(self):
+    def close(self) -> None:
         """Close httplib2 connections."""
         # httplib2 leaves sockets open by default.
         # Cleanup using the `close` method.
